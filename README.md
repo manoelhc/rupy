@@ -81,7 +81,7 @@ pip install .
 
 ### Prerequisites
 
-- Python 3.8+
+- CPython 3.13, 3.14, or 3.15
 - Rust 1.56+
 - maturin
 

@@ -7,6 +7,7 @@
 
   vars:
     rupy_dir: "{{ app_base_dir }}/rupy"
+    rupy_venv: "{{ rupy_dir }}/venv-{{ rupy_python_version }}"
     fastapi_dir: "{{ app_base_dir }}/fastapi"
     django_dir: "{{ app_base_dir }}/django"
     flask_dir: "{{ app_base_dir }}/flask"
@@ -29,12 +30,6 @@
           - rustc
           - cargo
         state: present
-
-    - name: Install maturin for Rupy
-      pip:
-        name: maturin
-        state: present
-        executable: pip3
 
     - name: Create app directories
       file:
@@ -71,18 +66,36 @@
         dest: "{{ rupy_dir }}/requirements.txt"
         remote_src: yes
 
-    - name: Build and install Rupy
-      shell: |
-        cd {{ rupy_dir }}/repo
-        maturin build --release
-        pip3 install target/wheels/*.whl --force-reinstall
-      args:
-        executable: /bin/bash
-
-    - name: Install Rupy dependencies
+    - name: Install uv for Rupy
       pip:
-        requirements: "{{ rupy_dir }}/requirements.txt"
-        executable: pip3
+        name: uv
+        virtualenv: "{{ rupy_dir }}/uv-tools"
+        virtualenv_command: python3 -m venv
+
+    - name: Create the Rupy virtual environment
+      command:
+        argv:
+          - "{{ rupy_dir }}/uv-tools/bin/uv"
+          - venv
+          - --managed-python
+          - --python
+          - "{{ rupy_python_version }}"
+          - "{{ rupy_venv }}"
+        creates: "{{ rupy_venv }}/bin/python"
+
+    - name: Build and install Rupy with its dependencies
+      command:
+        argv:
+          - "{{ rupy_dir }}/uv-tools/bin/uv"
+          - pip
+          - install
+          - --python
+          - "{{ rupy_venv }}/bin/python"
+          - --reinstall-package
+          - rupy-api
+          - "{{ rupy_dir }}/repo"
+          - --requirements
+          - "{{ rupy_dir }}/requirements.txt"
 
     # FastAPI setup
     - name: Copy FastAPI app
@@ -196,7 +209,7 @@
         app_name: rupy
         app_dir: "{{ rupy_dir }}"
         app_port: "{{ rupy_port }}"
-        app_cmd: "python3 app.py"
+        app_cmd: '"{{ rupy_venv }}/bin/python" app.py'
 
     - name: Create FastAPI systemd service
       template:

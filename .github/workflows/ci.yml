@@ -53,7 +53,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.13", "3.14", "3.15"]
 
     steps:
       - uses: actions/checkout@v7
@@ -88,11 +88,9 @@ jobs:
         run: maturin build --release
 
       - name: Install built wheel
-        env:
-          PYTHON_VERSION: "${{ matrix.python-version }}"
         run: |
-          vpy="$(echo ${PYTHON_VERSION} | cut -d. -f1)$(echo ${PYTHON_VERSION} | cut -d. -f2)"
-          pip install target/wheels/rupy_api*cp${vpy}*.whl
+          wheel_tag="$(python -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')"
+          pip install target/wheels/rupy_api*-"${wheel_tag}"-*.whl
         shell: bash
 
       - name: Test Python import
@@ -133,7 +131,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install Python linting tools
         run: |

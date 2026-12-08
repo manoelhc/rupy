@@ -30,7 +30,7 @@ locust_base_dir: /opt/benchmark/locust
 # System configuration
 install_dir: /opt/benchmark
 log_dir: /var/log/benchmark
-python_version: "3.11"
+rupy_python_version: "3.13"
 
 # Application worker configuration
 gunicorn_workers: 4
