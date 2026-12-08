@@ -59,7 +59,7 @@ benchmark/load-test/
 ## Prerequisites
 
 - Docker and Docker Compose
-- Python 3.8+ (for local testing)
+- CPython 3.13, 3.14, or 3.15 and stable Rust (for local Rupy development)
 - Locust (for load testing)
 
 ## Quick Start
@@ -333,6 +333,8 @@ If ports 8001, 8002, or 5432 are already in use, modify the port mappings in `do
 ## Development
 
 ### Local Testing Without Docker
+
+For Rupy, activate a virtual environment with CPython 3.13, 3.14, or 3.15 before running these commands.
 
 Install dependencies:
 ```bash

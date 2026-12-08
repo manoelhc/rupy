@@ -82,7 +82,7 @@ pip install .
 ### Prerequisites
 
 - CPython 3.13, 3.14, or 3.15
-- Rust 1.56+
+- Stable Rust
 - maturin
 
 ### Build Steps
