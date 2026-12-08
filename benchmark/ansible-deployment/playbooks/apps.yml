@@ -7,6 +7,12 @@
 
   vars:
     rupy_dir: "{{ app_base_dir }}/rupy"
+    rupy_venv: "{{ rupy_dir }}/venv-{{ rupy_python_version }}"
+    rupy_rust_env:
+      CARGO_HOME: "{{ rupy_dir }}/cargo"
+      RUSTUP_HOME: "{{ rupy_dir }}/rustup"
+      RUSTUP_TOOLCHAIN: stable
+      PATH: "{{ rupy_dir }}/cargo/bin:{{ ansible_facts.env.PATH }}"
     fastapi_dir: "{{ app_base_dir }}/fastapi"
     django_dir: "{{ app_base_dir }}/django"
     flask_dir: "{{ app_base_dir }}/flask"
@@ -26,15 +32,7 @@
           - g++
           - make
           - curl
-          - rustc
-          - cargo
         state: present
-
-    - name: Install maturin for Rupy
-      pip:
-        name: maturin
-        state: present
-        executable: pip3
 
     - name: Create app directories
       file:
@@ -64,6 +62,7 @@
         src: "{{ rupy_dir }}/repo/benchmark/load-test/rupy-pg-upsert-select/app.py"
         dest: "{{ rupy_dir }}/app.py"
         remote_src: yes
+      notify: Restart Rupy
 
     - name: Copy Rupy requirements
       copy:
@@ -71,18 +70,70 @@
         dest: "{{ rupy_dir }}/requirements.txt"
         remote_src: yes
 
-    - name: Build and install Rupy
-      shell: |
-        cd {{ rupy_dir }}/repo
-        maturin build --release
-        pip3 install target/wheels/*.whl --force-reinstall
-      args:
-        executable: /bin/bash
-
-    - name: Install Rupy dependencies
+    - name: Install uv for Rupy
       pip:
-        requirements: "{{ rupy_dir }}/requirements.txt"
-        executable: pip3
+        name: uv
+        virtualenv: "{{ rupy_dir }}/uv-tools"
+        virtualenv_command: python3 -m venv
+
+    - name: Create the Rupy virtual environment
+      command:
+        argv:
+          - "{{ rupy_dir }}/uv-tools/bin/uv"
+          - venv
+          - --managed-python
+          - --python
+          - "{{ rupy_python_version }}"
+          - "{{ rupy_venv }}"
+        creates: "{{ rupy_venv }}/bin/python"
+
+    - name: Download the Rust toolchain installer for Rupy
+      get_url:
+        url: https://sh.rustup.rs
+        dest: "{{ rupy_dir }}/rustup-init.sh"
+        mode: '0644'
+
+    - name: Install rustup for Rupy
+      command:
+        argv:
+          - /bin/sh
+          - "{{ rupy_dir }}/rustup-init.sh"
+          - -y
+          - --default-toolchain
+          - none
+          - --no-modify-path
+        creates: "{{ rupy_dir }}/cargo/bin/rustup"
+      environment: "{{ rupy_rust_env }}"
+
+    - name: Install stable Rust for Rupy
+      command:
+        argv:
+          - "{{ rupy_dir }}/cargo/bin/rustup"
+          - toolchain
+          - install
+          - stable
+          - --profile
+          - minimal
+          - --no-self-update
+      environment: "{{ rupy_rust_env }}"
+      register: rupy_rust_toolchain
+      changed_when: "'unchanged' not in rupy_rust_toolchain.stdout"
+
+    - name: Build and install Rupy with its dependencies
+      command:
+        argv:
+          - "{{ rupy_dir }}/uv-tools/bin/uv"
+          - pip
+          - install
+          - --python
+          - "{{ rupy_venv }}/bin/python"
+          - --reinstall-package
+          - rupy-api
+          - "{{ rupy_dir }}/repo"
+          - --requirements
+          - "{{ rupy_dir }}/requirements.txt"
+      environment: "{{ rupy_rust_env }}"
+      notify: Restart Rupy
 
     # FastAPI setup
     - name: Copy FastAPI app
@@ -192,11 +243,12 @@
       template:
         src: templates/app-service.j2
         dest: /etc/systemd/system/app-rupy.service
+      notify: Restart Rupy
       vars:
         app_name: rupy
         app_dir: "{{ rupy_dir }}"
         app_port: "{{ rupy_port }}"
-        app_cmd: "python3 app.py"
+        app_cmd: '"{{ rupy_venv }}/bin/python" app.py'
 
     - name: Create FastAPI systemd service
       template:
@@ -252,6 +304,9 @@
       systemd:
         daemon_reload: yes
 
+    - name: Apply pending Rupy restarts
+      meta: flush_handlers
+
     - name: Start and enable all app services
       systemd:
         name: "{{ item }}"
@@ -278,3 +333,9 @@
         - "{{ robyn_port }}"
         - "{{ mrhttp_port }}"
       when: enable_firewall
+
+  handlers:
+    - name: Restart Rupy
+      systemd:
+        name: app-rupy
+        state: restarted

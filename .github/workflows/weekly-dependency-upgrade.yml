@@ -19,7 +19,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Install Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -62,7 +62,7 @@ jobs:
 
       - name: Install built wheel
         run: |
-          pip install target/wheels/rupy_api*cp312*.whl
+          pip install target/wheels/rupy_api*-cp313-*.whl
 
       - name: Run Rust tests
         id: rust_tests
@@ -140,7 +140,7 @@ jobs:
             cargo update
             uv lock --upgrade
             maturin build --release
-            pip install target/wheels/rupy_api*cp312*.whl
+            pip install target/wheels/rupy_api*-cp313-*.whl
             cargo test --release
             pip install pytest requests
             pytest tests/ -v
