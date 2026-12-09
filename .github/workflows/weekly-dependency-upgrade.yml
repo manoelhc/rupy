@@ -5,6 +5,8 @@ on:
     - cron: '0 0 * * 1'  # Every Monday at midnight UTC
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   upgrade-and-test:
     name: Upgrade Dependencies and Test
