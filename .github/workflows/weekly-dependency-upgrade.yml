@@ -58,11 +58,11 @@ jobs:
         run: pip install maturin
 
       - name: Build project
-        run: maturin build --release
+        run: maturin build --release --out wheelhouse
 
       - name: Install built wheel
         run: |
-          pip install target/wheels/rupy_api*-cp313-*.whl
+          pip install wheelhouse/rupy_api*-cp313-*.whl
 
       - name: Run Rust tests
         id: rust_tests
@@ -139,8 +139,8 @@ jobs:
             ```bash
             cargo update
             uv lock --upgrade
-            maturin build --release
-            pip install target/wheels/rupy_api*-cp313-*.whl
+            maturin build --release --out wheelhouse
+            pip install wheelhouse/rupy_api*-cp313-*.whl
             cargo test --release
             pip install pytest requests
             pytest tests/ -v

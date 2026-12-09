@@ -31,12 +31,12 @@ jobs:
         run: pip install maturin
 
       - name: Build Python package
-        run: maturin build --release
+        run: maturin build --release --out wheelhouse
 
       - name: Install built wheel
         run: |
           wheel_tag="$(python -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')"
-          pip install target/wheels/rupy_api*-"${wheel_tag}"-*.whl
+          pip install wheelhouse/rupy_api*-"${wheel_tag}"-*.whl
 
       - name: Test Python import
         run: python -c "from rupy import Rupy; print('Successfully imported Rupy')"
@@ -76,13 +76,14 @@ jobs:
         run: pip install maturin
 
       - name: Build wheels
-        run: maturin build --release
+        run: maturin build --release --out wheelhouse
 
       - name: Upload wheels
         uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.python-version }}
-          path: target/wheels/*.whl
+          path: wheelhouse/*.whl
+          if-no-files-found: error
 
   publish:
     name: Publish to PyPI
@@ -122,10 +123,7 @@ jobs:
         uses: ./.github/actions/set-release-version
 
       - name: Build source distribution
-        run: maturin sdist
-
-      - name: Copy sdist to dist
-        run: cp target/wheels/*.tar.gz dist/
+        run: maturin sdist --out dist
 
       - name: List distribution files
         run: ls -lh dist/
