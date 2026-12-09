@@ -16,10 +16,14 @@ def artifact_versions(path: Path) -> tuple[Version, str | None]:
         _, filename_version, _, _ = parse_wheel_filename(path.name)
         with ZipFile(path) as archive:
             metadata_files = [
-                name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
+                name
+                for name in archive.namelist()
+                if name.endswith(".dist-info/METADATA")
             ]
             if len(metadata_files) != 1:
-                raise ValueError(f"{path.name}: expected exactly one wheel METADATA file")
+                raise ValueError(
+                    f"{path.name}: expected exactly one wheel METADATA file"
+                )
             metadata = archive.read(metadata_files[0])
     else:
         _, filename_version = parse_sdist_filename(path.name)
@@ -31,7 +35,9 @@ def artifact_versions(path: Path) -> tuple[Version, str | None]:
             with source:
                 metadata = source.read()
 
-    return filename_version, BytesParser().parsebytes(metadata, headersonly=True).get("Version")
+    return filename_version, BytesParser().parsebytes(metadata, headersonly=True).get(
+        "Version"
+    )
 
 
 def main() -> None:
