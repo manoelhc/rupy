@@ -85,12 +85,12 @@ jobs:
         run: pip install maturin
 
       - name: Build Python package
-        run: maturin build --release
+        run: maturin build --release --out wheelhouse
 
       - name: Install built wheel
         run: |
           wheel_tag="$(python -c 'import sys; print(f"cp{sys.version_info.major}{sys.version_info.minor}")')"
-          pip install target/wheels/rupy_api*-"${wheel_tag}"-*.whl
+          pip install wheelhouse/rupy_api*-"${wheel_tag}"-*.whl
         shell: bash
 
       - name: Test Python import
