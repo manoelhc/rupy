@@ -124,7 +124,8 @@
       font-weight: 650;
       cursor: pointer;
     }
-    .install button:hover { background: var(--ink); }
+    .install button:not([aria-disabled]):hover { background: var(--ink); }
+    .install button[aria-disabled] { cursor: progress; }
     .requirements, .copy-status { color: var(--muted); font-size: 0.9rem; }
     .requirements { margin-top: 0.55rem; }
     .copy-status { margin-top: 0.4rem; }
@@ -306,11 +307,17 @@ app = Rupy()
     if (navigator.clipboard?.writeText) {
       copyButton.hidden = false;
       copyButton.addEventListener("click", async () => {
+        if (copyButton.hasAttribute("aria-disabled")) return;
+
+        copyButton.setAttribute("aria-disabled", "true");
+        copyStatus.textContent = "";
         try {
           await navigator.clipboard.writeText(installCommand.textContent);
           copyStatus.textContent = "Install command copied.";
         } catch {
           copyStatus.textContent = "Select the install command to copy it.";
+        } finally {
+          copyButton.removeAttribute("aria-disabled");
         }
       });
     }
