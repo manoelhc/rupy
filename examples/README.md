@@ -82,7 +82,25 @@ curl -I http://127.0.0.1:8000/resource                   # HEAD
 curl -X OPTIONS http://127.0.0.1:8000/resource           # OPTIONS
 ```
 
-### 5. Telemetry Example (`telemetry_example.py`)
+### 5. Method Decorators (`method_decorators.py`)
+Uses the concise method-specific decorators (`@app.get`, `@app.post`, etc.) instead of `@app.route` with a `methods` parameter.
+
+**Run:**
+```bash
+python examples/method_decorators.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/resource                      # GET
+curl -X POST -d 'data' http://127.0.0.1:8000/resource    # POST
+curl -X PUT -d 'data' http://127.0.0.1:8000/resource/1   # PUT
+curl -X PATCH -d 'data' http://127.0.0.1:8000/resource/1 # PATCH
+curl -X DELETE http://127.0.0.1:8000/resource/1          # DELETE
+curl http://127.0.0.1:8000/user/alice
+```
+
+### 6. Telemetry Example (`telemetry_example.py`)
 Demonstrates OpenTelemetry integration for metrics, tracing, and logging.
 
 **Run:**
@@ -90,7 +108,7 @@ Demonstrates OpenTelemetry integration for metrics, tracing, and logging.
 python examples/telemetry_example.py
 ```
 
-### 6. CORS Middleware (`cors_middleware.py`)
+### 7. CORS Middleware (`cors_middleware.py`)
 Example demonstrating Cross-Origin Resource Sharing (CORS) middleware.
 
 **Features:**
@@ -111,7 +129,7 @@ curl -X OPTIONS http://127.0.0.1:8000/api/data
 curl -X POST -d '{"test": "data"}' http://127.0.0.1:8000/api/data
 ```
 
-### 7. JWT Authentication Middleware (`jwt_middleware.py`)
+### 8. JWT Authentication Middleware (`jwt_middleware.py`)
 Example demonstrating JWT-based authentication middleware.
 
 **Features:**
@@ -136,7 +154,7 @@ curl http://127.0.0.1:8000/protected/data
 curl http://127.0.0.1:8000/protected/profile
 ```
 
-### 8. Headers Example (`headers_example.py`)
+### 9. Headers Example (`headers_example.py`)
 Example demonstrating HTTP headers access in requests and responses.
 
 **Features:**
@@ -158,8 +176,199 @@ curl http://127.0.0.1:8000/echo-agent
 curl -H 'User-Agent: MyBot/1.0' http://127.0.0.1:8000/
 ```
 
+### 10. OpenAPI Endpoint (`openapi_example.py`)
+Enables an OpenAPI/Swagger JSON endpoint and documents a small user API.
+
+**Run:**
+```bash
+python examples/openapi_example.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/openapi.json
+curl http://127.0.0.1:8000/api/users
+curl http://127.0.0.1:8000/api/health
+```
+
+### 11. File Uploads (`upload_example.py`)
+Serves an HTML upload form and demonstrates the `@app.upload` decorator with MIME type filtering and size limits. Files are streamed to disk.
+
+**Run:**
+```bash
+python examples/upload_example.py
+```
+
+**Test:**
+Open `http://127.0.0.1:8000/` in a browser, or upload with curl:
+```bash
+curl -F 'files=@some-file.png' http://127.0.0.1:8000/upload
+```
+
+### 12. Static Files (`static_files_example.py`)
+Serves static files from a temporary directory with directory traversal protection. Runs on port **8009**.
+
+**Run:**
+```bash
+python examples/static_files_example.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8009/
+curl http://127.0.0.1:8009/static/index.html
+curl http://127.0.0.1:8009/static/style.css
+```
+
+### 13. Static Files from Project Directory (`static_files_example_2.py`)
+Same as the static files example, but serves the `examples/static` directory from the script location. Runs on port **8010**.
+
+**Run:**
+```bash
+python examples/static_files_example_2.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8010/
+curl http://127.0.0.1:8010/static/css/styles.css
+```
+
+### 14. Handlebars Templates (`template_example.py`)
+Renders Handlebars templates with the `@app.template` decorator. Run from the repository root so the `template/` directory is found.
+
+**Run:**
+```bash
+python examples/template_example.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/
+curl http://127.0.0.1:8000/user/alice
+```
+
+See [TEMPLATE_DOCUMENTATION.md](../TEMPLATE_DOCUMENTATION.md) for the full template guide.
+
+### 15. Template Class and Multiple Directories (`template_class_example.py`)
+Demonstrates the `Template` class for programmatic rendering and template lookup across multiple directories with fallback.
+
+**Run:**
+```bash
+python examples/template_class_example.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/
+curl http://127.0.0.1:8000/generate-email
+curl http://127.0.0.1:8000/generate-report
+curl http://127.0.0.1:8000/template-info
+```
+
+### 16. Reverse Proxy (`reverse_proxy_example.py`)
+Starts a small backend service on port **8001** and proxies `/api/*` to it with the `@app.proxy` decorator, forwarding headers and request bodies.
+
+**Run:**
+```bash
+python examples/reverse_proxy_example.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/api/
+curl http://127.0.0.1:8000/api/users
+curl -X POST -d '{"name": "Charlie"}' http://127.0.0.1:8000/api/users
+curl http://127.0.0.1:8000/api/data/123
+```
+
+### 17. Cookies and Auth Tokens (`cookies_auth_example.py`)
+Demonstrates setting, reading, and deleting cookies, plus Bearer token authentication via `request.auth_token`.
+
+**Run:**
+```bash
+python examples/cookies_auth_example.py
+```
+
+**Test:**
+```bash
+curl -c cookies.txt -X POST http://127.0.0.1:8000/login
+curl -b cookies.txt http://127.0.0.1:8000/profile
+curl -X POST -H 'Authorization: Bearer my-token' http://127.0.0.1:8000/preferences
+curl -b cookies.txt -X POST http://127.0.0.1:8000/logout
+```
+
+### 18. Query Strings (`query_string_example.py`)
+Demonstrates query string helpers: `get_query_param`, `query_params`, `get_query_keys`, and `get_path_without_query`.
+
+**Run:**
+```bash
+python examples/query_string_example.py
+```
+
+**Test:**
+```bash
+curl 'http://127.0.0.1:8000/info?name=Ada&age=36&city=London'
+curl 'http://127.0.0.1:8000/search?q=python&page=2&limit=20'
+curl 'http://127.0.0.1:8000/keys?a=1&b=2'
+```
+
+### 19. Rate Limiting Middleware (`rate_limiting_middleware.py`)
+Production-style rate limiting by IP address and User-Agent with a sliding window, multiple tiers, whitelists, and `X-RateLimit-*` response headers.
+
+**Run:**
+```bash
+python examples/rate_limiting_middleware.py
+```
+
+**Test:**
+```bash
+curl -i http://127.0.0.1:8000/api/data          # inspect X-RateLimit-* headers
+for i in $(seq 1 30); do curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/data; done
+curl http://127.0.0.1:8000/stats
+```
+
+### 20. Combined Middlewares (`combined_middlewares.py`)
+Combines logging, authentication, and rate-limiting middlewares and shows their execution order across routes.
+
+**Run:**
+```bash
+python examples/combined_middlewares.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/
+curl http://127.0.0.1:8000/public
+curl http://127.0.0.1:8000/admin/dashboard
+```
+
+See [MIDDLEWARE_README.md](MIDDLEWARE_README.md) for the full middleware guide.
+
+### 21. Geo-Blocking Middleware (`geo_blocking_middleware.py`)
+Blocks or allows requests by country using MaxMind GeoLite2 data. Requires extra setup:
+
+```bash
+pip install geoip2
+```
+
+Download a GeoLite2 Country database and point the example at it (see the comments in the script).
+
+**Run:**
+```bash
+python examples/geo_blocking_middleware.py
+```
+
+**Test:**
+```bash
+curl http://127.0.0.1:8000/
+curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/country-info
+```
+
 ## Notes
 
-- All examples run on `http://127.0.0.1:8000` by default
-- You need to have Rupy installed (`maturin develop` or install the wheel)
-- Press Ctrl+C to stop the server
+- Most examples run on `http://127.0.0.1:8000` by default; the static files examples use ports **8009** and **8010**, and the reverse proxy example also starts a backend on port **8001**.
+- Template examples expect the `template/` directory (repository root) unless they create their own.
+- You need to have Rupy installed (`maturin develop` or install the wheel).
+- Press Ctrl+C to stop the server.
